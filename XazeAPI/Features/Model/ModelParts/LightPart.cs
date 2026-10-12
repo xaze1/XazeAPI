@@ -101,25 +101,25 @@ public class LightPart : ModelPart
     public LightPart WithColor(float r, float g, float b, float a = 1f) => WithColor(new Color(r, g, b, a));
     public LightPart WithColor(Color color)
     {
-        Part.Color = color;
+        Color = color;
         return this;
     }
         
     public LightPart WithIntensity(float intensity)
     {
-        Part.Intensity = intensity;
+        Intensity = intensity;
         return this;
     }
         
     public LightPart WithRange(float range)
     {
-        Part.Range = range;
+        Range = range;
         return this;
     }
         
     public LightPart WithType(LightType type)
     {
-        Part.Type = type;
+        Type = type;
         return this;
     }
     

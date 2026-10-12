@@ -59,19 +59,17 @@ public class AnimationCurve<T>(Func<T, T, double, T> interpolate) : AnimationCur
         if (_keyframes.Count == 0)
             return default!;
 
-        if (time <= _keyframes[0].Time)
+        if (time <= _keyframes[0].Time || _keyframes.Count == 1)
             return _keyframes[0].Value;
 
         int last = _keyframes.Count - 1;
-
         if (time >= _keyframes[last].Time)
             return _keyframes[last].Value;
 
         int nextIndex = FindNextKeyframe(time);
 
-        Keyframe<T> a = _keyframes[nextIndex - 1];
-        Keyframe<T> b = _keyframes[nextIndex];
-
+        var a = _keyframes[nextIndex - 1];
+        var b = _keyframes[nextIndex];
         double t = (time - a.Time) / (b.Time - a.Time);
 
         return interpolate(a.Value, b.Value, t);

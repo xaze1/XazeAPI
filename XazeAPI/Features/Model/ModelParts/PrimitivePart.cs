@@ -46,26 +46,26 @@ public class PrimitivePart : ModelPart
             field = value;
             Part?.Flags = value;
         }
-    } = PrimitiveFlags.Collidable;
+    } = PrimitiveFlags.Collidable | PrimitiveFlags.Visible;
     
     
     public PrimitivePart WithColor(byte r, byte g, byte b, float a = 1f) => WithColor(new Color(r / 255f, g / 255f, b / 255f, a));
     public PrimitivePart WithColor(float r, float g, float b, float a = 1f) => WithColor(new Color(r, g, b, a));
     public PrimitivePart WithColor(Color color)
     {
-        Part.Color = color;
+        Color = color;
         return this;
     }
         
     public PrimitivePart WithFlags(PrimitiveFlags flags)
     {
-        Part.Flags = flags;
+        Flags = flags;
         return this;
     }
         
     public PrimitivePart WithType(PrimitiveType type)
     {
-        Part.Type = type;
+        Type = type;
         return this;
     }
 

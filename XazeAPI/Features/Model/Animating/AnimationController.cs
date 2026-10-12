@@ -133,11 +133,7 @@ public class AnimationController
     private void HandleAnimationComplete()
     {
         foreach (var transition in Transitions.Values)
-        {
-            if (transition.SourceAnimation != CurrentAnimationName || !transition.HasExitTime)
-                continue;
             transition.Evaluate();
-        }
     }
 
     internal void ExecuteTransition(AnimationTransition transition)
@@ -145,7 +141,7 @@ public class AnimationController
         if (_activeTransition != null)
             return;
         
-        var sourceAnim = GetAnimation(transition.SourceAnimation);
+        var sourceAnim = GetAnimation(CurrentAnimationName);
         var targetAnim = GetAnimation(transition.TargetAnimation);
         
         if (sourceAnim == null || targetAnim == null)
@@ -166,7 +162,7 @@ public class AnimationController
         double timePassed = NetworkTime.time - _transitionStartTime;
         double blendTime = Math.Clamp(timePassed / _activeTransition.TransitionDuration, 0.0, 1.0);
         
-        var sourceAnim = GetAnimation(_activeTransition.SourceAnimation);
+        var sourceAnim = GetAnimation(CurrentAnimationName);
         var targetAnim = GetAnimation(_activeTransition.TargetAnimation);
 
         if (sourceAnim == null || targetAnim == null)

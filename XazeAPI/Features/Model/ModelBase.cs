@@ -75,12 +75,14 @@ public abstract class ModelBase
         return this;
     }
 
-    protected ModelBase WithMainPart<T>(Action<T> builderAction) where T : ModelPart
+    protected ModelBase WithMainPart<T>(Action<T> builderAction) where T : ModelPart => WithMainPart(builderAction, out AdminToy _);
+    protected ModelBase WithMainPart<T, Toy>(Action<T> builderAction, out Toy toy) where T : ModelPart where Toy : AdminToy
     {
         var part = Activator.CreateInstance<T>();
         builderAction.InvokeSafely(part);
         part.Spawn();
         MainPart = part.Part.GameObject;
+        toy = (Toy)part.Part;
         return this;
     }
 
