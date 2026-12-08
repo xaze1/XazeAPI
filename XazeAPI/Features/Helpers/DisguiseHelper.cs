@@ -9,11 +9,15 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using DisplayKit;
+using DisplayKit.Elements;
+using DisplayKit.Enums;
 using LabApi.Features.Extensions;
 using LabApi.Features.Wrappers;
 using Mirror;
 using NorthwoodLib.Pools;
 using PlayerRoles;
+using UnityEngine;
 using XazeAPI.API.Structures;
 
 namespace XazeAPI.Features.Helpers
@@ -23,7 +27,7 @@ namespace XazeAPI.Features.Helpers
     public static class DisguiseHelper
     {
         public static readonly Dictionary<ReferenceHub, DisguisedPlayer> DisguisedPlayers = new();
-        public static readonly Tag DisguiseReference = new("Xaze-DisguiseReference");
+        private static readonly Dictionary<Player, (DisplayCanvas Canvas, DisplayText Text)> _playerCanvases = new();
 
         public static RoleTypeId OnRoleSyncEvent(ReferenceHub user, ReferenceHub receiver, RoleTypeId role, NetworkWriter writer)
         {
@@ -35,9 +39,7 @@ namespace XazeAPI.Features.Helpers
 
             var roleBase = disguise.Disguise.GetRoleBase();
             if (roleBase is HumanRole { UsesUnitNames: true })
-            {
                 writer.WriteByte(disguise.UnitId);
-            }
             
             return disguise.Disguise;
         }
@@ -58,15 +60,14 @@ namespace XazeAPI.Features.Helpers
         /// <param name="player">Player which has their Appearance reset</param>
         public static void ResetAppearance(this ReferenceHub player)
         {
-            if (player is null)
+            if (Player.Get(player) is not {IsDestroyed: false} plr)
                 return;
             
-            if (!DisguisedPlayers.ContainsKey(player))
+            if (!_playerCanvases.TryGetValue(plr, out var value))
                 return;
-
-            var display = RueDisplay.Get(player);
-            display.Remove(DisguiseReference);
-
+            
+            value.Canvas.Destroy();
+            _playerCanvases.Remove(plr);
             DisguisedPlayers.Remove(player);
         }
         
@@ -104,28 +105,39 @@ namespace XazeAPI.Features.Helpers
         /// <param name="disguise">Disguise Variables</param>
         public static void ChangeAppearance(this ReferenceHub player, DisguisedPlayer disguise)
         {
-            if (player is null)
-            {
+            if (Player.Get(player) is not {IsDestroyed: false} plr)
                 return;
-            }
             
             if (player.Mode != CentralAuth.ClientInstanceMode.ReadyClient)
                 return;
             
             if (disguise.Disguise == RoleTypeId.None || !disguise.Disguise.IsAlive())
-            {
                 throw new SystemNonSL::System.ComponentModel.InvalidEnumArgumentException("Disguise can't be dead/None");
-            }
             
             var roleBase = disguise.Disguise.GetRoleBase();
 
-            var display = RueDisplay.Get(player);
-            StringBuilder sb = StringBuilderPool.Shared.Rent();
-            sb.SetSize(65, RueI.Utils.Enums.MeasurementUnit.Percentage)
-                .SetAlignment(RueI.Utils.Enums.AlignStyle.Left)
-                .Append("Current Disguise: " + roleBase.RoleName);
-            
-            display.Show(DisguiseReference, new BasicElement(150, StringBuilderPool.Shared.ToStringReturn(sb)));
+            var content = "Current Disguise: " + roleBase.RoleName;
+            if (_playerCanvases.TryGetValue(plr, out var value))
+            {
+                value.Text.Content = content;
+                value.Canvas.Update();
+            }
+            else
+            {
+                var canvas = DisplayCanvas.Create();
+                canvas.DefaultVisibility = CanvasVisibility.Visible;
+                canvas.SortOrder = 10;
+
+                canvas.Background.Color = new Color(0, 0, 0, 0f);
+                canvas.Text.Color = Color.white;
+                canvas.Position.Bottom = 150;
+                canvas.Position.Right = 100;
+
+                var disguiseText = canvas.AddText();
+                disguiseText.Content = content;
+                canvas.Spawn(player);
+                _playerCanvases[plr] = (canvas, disguiseText);
+            }
             
             DisguisedPlayers[player] = disguise;
         }
@@ -134,9 +146,7 @@ namespace XazeAPI.Features.Helpers
         {
             disguise = default;
             if (target is null)
-            {
                 return false;
-            }
             
             foreach (var plr in DisguisedPlayers.Values.Where(plr => plr.Player.UserId == target.UserId))
             {

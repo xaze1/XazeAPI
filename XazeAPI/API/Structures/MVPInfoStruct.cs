@@ -10,6 +10,7 @@ using LabApi.Features.Wrappers;
 using System.Drawing;
 using System.Text;
 using XazeAPI.API.Enums;
+using XazeAPI.API.Extensions;
 using XazeAPI.Features;
 using XazeAPI.Features.Helpers;
 
