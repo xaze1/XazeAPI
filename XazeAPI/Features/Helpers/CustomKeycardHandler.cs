@@ -9,6 +9,7 @@ using System;
 using System.Linq;
 using Interactables.Interobjects.DoorUtils;
 using InventorySystem;
+using InventorySystem.Items;
 using InventorySystem.Items.Keycards;
 
 namespace XazeAPI.Features.Helpers
@@ -47,7 +48,7 @@ namespace XazeAPI.Features.Helpers
                 offset += detailLength;
             }
 
-            return hub.inventory.ServerAddItem(keycardType, InventorySystem.Items.ItemAddReason.AdminCommand) as KeycardItem;
+            return hub.inventory.ServerAddItem(keycardType, ItemAddReason.AdminCommand) as KeycardItem;
         }
 
         public static KeycardItem? GiveCustomKeycard(this LabApi.Features.Wrappers.Player plr, ItemType keycardType, params object[] args) => 

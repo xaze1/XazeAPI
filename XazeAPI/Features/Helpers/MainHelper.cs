@@ -10,9 +10,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Reflection;
-using System.Reflection.Emit;
 using System.Text;
-using System.Text.RegularExpressions;
 using AdminToys;
 using CustomPlayerEffects;
 using Footprinting;
@@ -20,6 +18,7 @@ using Interactables.Interobjects.DoorUtils;
 using InventorySystem;
 using InventorySystem.Items;
 using InventorySystem.Items.Firearms;
+using InventorySystem.Items.Identifiers;
 using InventorySystem.Items.MarshmallowMan;
 using InventorySystem.Items.Pickups;
 using InventorySystem.Items.ThrowableProjectiles;
@@ -38,7 +37,6 @@ using PlayerRoles.PlayableScps.Scp3114;
 using PlayerRoles.PlayableScps.Scp939;
 using PlayerRoles.Spectating;
 using PlayerStatsSystem;
-using RueI.Utils;
 using UnityEngine;
 using XazeAPI.API.AudioCore.FakePlayers;
 using XazeAPI.API.Enums;
@@ -479,172 +477,6 @@ namespace XazeAPI.Features.Helpers
             return true;
         }
 
-        public static string GetEffectsHub(
-            this ReferenceHub hub
-            )
-
-        {
-            StatusEffectBase[] plrEffects = hub.playerEffectsController.AllEffects;
-
-            StringBuilder sb = new StringBuilder();
-
-            if (hub.roleManager.CurrentRole is SpectatorRole || !hub.IsAlive())
-                return "";
-
-            foreach (var effect in plrEffects)
-            {
-                if (effect.Intensity <= 0)
-                {
-                    continue;
-                }
-
-                string effectName;
-                if (effect is Vitality)
-                {
-                    effectName = "Negative Effect Immunity";
-                }
-                else if (effect is ISpectatorDataPlayerEffect specData && specData.GetSpectatorText(out string data))
-                {
-                    effectName = data;
-                }
-                else
-                {
-                    effectName = effect switch
-                    {
-                        Invigorated => "Invigorated",
-                        Invisible => "SCP-268",
-                        RainbowTaste => "Rainbow Taste",
-                        BodyshotReduction reduction => $"Damage Reduction (Body, -{Mathf.Round((1f - reduction.CurrentMultiplier) * 1000f) / 10f}%)",
-                        DamageReduction => $"Damage Reduction(All, {effect.Intensity * 0.5}%)",
-                        MovementBoost => $"{effect.Intensity}% Movement Boost",
-                        Slowness => $"{effect.Intensity}% Slowness",
-                        Scp1853 => $"SCP-1853 ({get1853Danger(hub)} Danger)",
-                        SpawnProtected => "Spawn Protection",
-                        Scp207 => $"{effectIntensityDisplay(effect.Intensity)}SCP-207 ({effect.getSpeedMult()}, {effect.getHealthMod()})",
-                        AntiScp207 => $"{effectIntensityDisplay(effect.Intensity)}SCP-207? ({effect.getSpeedMult()}, {effect.getHealthMod()})",
-                        AmnesiaVision => "Amnesia Vision",
-                        AmnesiaItems => "Amnesia Items",
-                        Asphyxiated => "Asphyxiated",
-                        Bleeding => $"Bleeding ({effect.getHealthMod()})",
-                        Blindness => $"Blindness ({effect.Intensity})",
-                        Burned => "Burned (+25% Damage)",
-                        Concussed => "Concussed",
-                        Corroding => $"Corroding ({effect.getHealthMod()})",
-                        PocketCorroding => $"Corroding (Pocket Dimension, {effect.getHealthMod()})",
-                        Deafened => "Deafened",
-                        Decontaminating => "Decontaminating",
-                        Disabled => "Disabled (-20% Movement Boost)",
-                        Ensnared => "Ensnared",
-                        Exhausted => "Exhausted (-50% MAX Stamina, -100% Stamina Regen)",
-                        Flashed => "Flashed",
-                        Hemorrhage => $"Hemorrhage ({effect.getHealthMod()})",
-                        Hypothermia => "Hypothermia",
-                        Poisoned => $"Poisoned ({effect.getHealthMod()})",
-                        Sinkhole => "Sinkhole",
-                        Stained => "Stained (-20% Movement Boost)",
-                        Traumatized => "Traumatized",
-                        CardiacArrest => "Cardiac Arrest",
-                        Scanned => "Scanned",
-                        SilentWalk => "Silent Walk",
-
-                        Scp1344 => "SCP-1344",
-                        Blurred => "Blurred",
-
-                        // Halloween Effects
-
-                        Spicy => "Spicy",
-                        Ghostly => "Ghostly",
-                        OrangeCandy => "Orange Candy (God Light)",
-                        MarshmallowEffect => "MarshmallowEffect",
-                        SugarRush => $"Sugar Rush ({effect.getSpeedMult()})",
-                        SugarHigh => "Sugar High",
-                        SugarCrave => "Sugar Crave",
-                        OrangeWitness => "Orange Witness",
-                        TraumatizedByEvil => "Traumatized (Evil)",
-                        SlowMetabolism => "Slow Metabolism",
-                        TemporaryBypass => "Bypass (Temp)",
-                        Metal => "Metal",
-                        Prismatic => String.Format("Prismatic ({0})", effect.getHealthMod()),
-                        _ => ""
-                    };
-                }
-
-                if (effectName == "")
-                    continue;
-
-                System.Drawing.Color effectColor = effect.Classification switch
-                {
-                    StatusEffectBase.EffectClassification.Technical => System.Drawing.Color.FromArgb(255, 242, 219, 92),
-                    StatusEffectBase.EffectClassification.Negative => System.Drawing.Color.FromArgb(255, 255, 0, 0),
-                    StatusEffectBase.EffectClassification.Positive => System.Drawing.Color.FromArgb(255, 144, 238, 144),
-                    StatusEffectBase.EffectClassification.Mixed => System.Drawing.Color.FromArgb(255, 255, 150, 222),
-                    _ => System.Drawing.Color.FromArgb(0, 0, 0, 0),
-                };
-
-                sb.SetColor(effectColor)
-                    .Append(effectName);
-
-                if (effect.Duration != 0 && effectName != "")
-                    sb.Append(" - " + (int)effect.TimeLeft + "s");
-
-                if (effect is Invisible && hub.TryGetInventoryItem(hub.inventory.CurItem, out var hat) && hat is Scp268 { IsWorn: true } hatItem)
-                {
-                    sb.Append(" - " + (int)(Scp268.InvisibilityTime - hatItem._stopwatch.Elapsed.TotalSeconds));
-                }
-                
-                sb.CloseColor()
-                    .AddLinebreak();
-            }
-
-            /*
-            if (FakeManager.ActiveFakes.Contains(hub))
-            {
-                return sb.ToString();
-            }
-            try
-            {
-                if (CustomEffectsController.TryGet(hub, out CustomEffectsController controller))
-                {
-                    foreach (CustomEffectBase effect in controller.AllEffects)
-                    {
-                        if (!effect.IsEnabled)
-                        {
-                            continue;
-                        }
-
-                        string effectName = effect switch
-                        {
-                            _ => effect.GetSpectatorText(),
-                        };
-
-                        System.Drawing.Color effectColor = effect.Classification switch
-                        {
-                            CustomEffectBase.EffectClassification.Technical=> System.Drawing.Color.FromArgb(255, 242, 219, 92),
-                            CustomEffectBase.EffectClassification.Negative=> System.Drawing.Color.FromArgb(255, 255, 0, 0),
-                            CustomEffectBase.EffectClassification.Positive=> System.Drawing.Color.FromArgb(255, 144, 238, 144),
-                            CustomEffectBase.EffectClassification.Mixed=> System.Drawing.Color.FromArgb(255, 255, 150, 222),
-                            _ => System.Drawing.Color.FromArgb(0, 0, 0, 0),
-                        };
-
-                        sb.SetColor(effectColor)
-                            .Append(effectName);
-
-                        if (effect.Duration != 0 && effectName != "")
-                            sb.Append($" - " + (int)effect.TimeLeft + "s");
-
-                        sb.CloseColor()
-                            .AddLinebreak();
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                Logging.Error($"[EffectList - CustomEffects] Failed to list custom effects\n" + ex);
-            }
-            */
-            return sb.ToString();
-        }
-
         public static float get1853Danger(ReferenceHub hub)
         {
             float currentDanger = hub.playerEffectsController.GetEffect<Scp1853>().CurrentDanger;
@@ -1021,7 +853,7 @@ namespace XazeAPI.Features.Helpers
         
         public static void nukeGrenade(Vector3 position, Player plr = null, int range = 3)
         {
-            AlphaWarheadController.Singleton.RpcShake(true);
+            Warhead.Shake();
 
             Vector3 offsetPos = position;
             offsetPos.x -= (2f * range);
@@ -1051,8 +883,6 @@ namespace XazeAPI.Features.Helpers
                 DisruptorDamageHandler handler = new(null, target.PlayerCameraReference.forward, -1f);
                 target.playerStats.KillPlayer(handler);
             });
-
-            AlphaWarheadController.Singleton.RpcShake(false);
         }
 
         /*

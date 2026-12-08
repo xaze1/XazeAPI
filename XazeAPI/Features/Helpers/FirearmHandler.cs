@@ -27,30 +27,20 @@ namespace XazeAPI.Features.Helpers
 
             Item? item = player.AddItem(firearm);
             if (item is not FirearmItem firearm2)
-            {
                 return item;
-            }
             
             if (!randomAttachments)
             {
                 if (AttachmentsServerHandler.PlayerPreferences.TryGetValue(player.ReferenceHub, out var value) && value.TryGetValue(firearm, out var value2))
-                {
                     firearm2.Base.ApplyAttachmentsCode(value2, reValidate: true);
-                }
             }
             else
-            {
                 firearm2.Base.ApplyAttachmentsCode(AttachmentsUtils.GetRandomAttachmentsCode(firearm), true);
-            }
-
-
+            
             if (fullAmmo && firearm2.Base.TryGetModule(out MagazineModule ammo))
-            {
                 ammo.ServerSetInstanceAmmo(firearm2.Serial, ammo.AmmoMax);
-            }
 
             return firearm2;
-
         }
         
         public static Item? GiveFirearmWithAttachments(this ReferenceHub player, ItemType firearm, bool randomAttachments = false, bool fullAmmo = true)

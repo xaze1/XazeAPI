@@ -6,6 +6,7 @@
 // I <3 🦈s :3c
 
 using CommandSystem;
+using InventorySystem.Items.Identifiers;
 using JetBrains.Annotations;
 using LabApi.Features.Permissions;
 using Utils;
@@ -416,12 +417,7 @@ namespace XazeAPI.API.Extensions
 
             public void GiveLoadout(RoleTypeId role, bool resetInventory = false)
             {
-                if (!role.TryGetRoleTemplate<PlayerRoleBase>(out var prb))
-                {
-                    return;
-                }
-
-                InventoryItemProvider.ServerGrantLoadout(hub, prb, resetInventory);
+                InventoryItemProvider.ServerGrantLoadout(hub, role, resetInventory);
             }
         }
         

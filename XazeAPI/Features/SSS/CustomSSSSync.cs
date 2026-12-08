@@ -6,6 +6,7 @@ using LabApi.Features.Wrappers;
 using Mirror;
 using UnityEngine;
 using UserSettings.ServerSpecific;
+using Utils.Networking;
 using XazeAPI.API.Extensions;
 using XazeAPI.Features.SSS.Components;
 
@@ -39,8 +40,7 @@ namespace XazeAPI.Features.SSS
 
                 DefinedSettings.Remove(plr.UserId);
             };
-            CustomNetworkManager.OnClientReady += delegate
-            {
+            NetworkUtils.RegisterHandlers += delegate {
                 NetworkServer.ReplaceHandler<SSSClientResponse>(ServerProcessClientResponseMsg);
             };
             StaticUnityMethods.OnUpdate += UpdateDefinedSettings;

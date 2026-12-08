@@ -9,7 +9,7 @@ using System;
 using System.Linq;
 using System.Text;
 using Mirror;
-using RueI.Utils;
+using XazeAPI.API.Extensions;
 using XazeAPI.API.Stats;
 
 namespace XazeAPI.Features.Helpers
@@ -39,24 +39,19 @@ namespace XazeAPI.Features.Helpers
             if (NetworkServer.active && exception != null && handleError == null)
             {
                 var sb = new StringBuilder()
-                    .SetAlignment(RueI.Utils.Enums.AlignStyle.Center)
                     .SetColor(System.Drawing.Color.Red)
-                    .AppendLine("EXCEPTION CAUGHT")
-                    .CloseColor()
-                    .CloseAlign();
+                    .AppendLine("<align=center>EXCEPTION CAUGHT</align>")
+                    .CloseColor();
 
                 if (Text != null && Text.Any())
-                {
                     sb.AppendLine("Message: " + Text);
-                }
 
                 sb.AppendLine("Exception: " + exception.GetType().Name)
                     .AppendLine("Error: " + exception.Message)
                     .AppendLine("Source: " + exception.Source)
                     .AppendLine("TargetSite: " + exception.TargetSite)
-                    .AppendLine("StackTrace:")
-                    .SetSize(65, RueI.Utils.Enums.MeasurementUnit.Percentage)
-                    .AppendLine(exception.StackTrace);
+                    .AppendLine("StackTrace:<size=65%>")
+                    .AppendLine(exception.StackTrace + "</size>");
 
                 ServerRolesHelper.SendAdminChatMessage(sb.ToString(), "Plugin Exception caught");
             }

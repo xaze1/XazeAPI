@@ -9,7 +9,7 @@ using System;
 using PlayerRoles;
 using XazeAPI.API.Enums;
 
-namespace XazeAPI.CustomElements;
+namespace XazeAPI.API.Extensions;
 
 /// <summary>
 /// Provides extensions for working with RueI <see cref="Enum"/>s.

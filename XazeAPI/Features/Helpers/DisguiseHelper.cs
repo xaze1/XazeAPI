@@ -7,7 +7,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Linq;
 using System.Text;
 using LabApi.Features.Extensions;
@@ -15,9 +14,6 @@ using LabApi.Features.Wrappers;
 using Mirror;
 using NorthwoodLib.Pools;
 using PlayerRoles;
-using RueI.API;
-using RueI.API.Elements;
-using RueI.Utils;
 using XazeAPI.API.Structures;
 
 namespace XazeAPI.Features.Helpers
@@ -63,14 +59,10 @@ namespace XazeAPI.Features.Helpers
         public static void ResetAppearance(this ReferenceHub player)
         {
             if (player is null)
-            {
                 return;
-            }
             
             if (!DisguisedPlayers.ContainsKey(player))
-            {
                 return;
-            }
 
             var display = RueDisplay.Get(player);
             display.Remove(DisguiseReference);

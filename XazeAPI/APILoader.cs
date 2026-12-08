@@ -16,7 +16,6 @@ using LabApi.Loader.Features.Plugins.Enums;
 using MEC;
 using PlayerRoles.FirstPersonControl.NetworkMessages;
 using PlayerStatsSystem;
-using XazeAPI.API;
 using XazeAPI.API.AudioCore.FakePlayers;
 using XazeAPI.API.AudioCore.Speakers;
 using XazeAPI.API.DiscordWebhook;
@@ -49,9 +48,7 @@ public class APILoader : Plugin
     public void Setup()
     {
         if (Singleton != null)
-        {
             return;
-        }
         
         Singleton = this;
         Logging.ServerLog(ConsoleColor.DarkMagenta, "Thank you for using XazeAPI! Version", Version);
@@ -64,7 +61,7 @@ public class APILoader : Plugin
         
         Patches.PatchCategory(PatchGroup);
 
-        SpeakerLoader.OnTrackSelected += (speaker, track) =>
+        SpeakerLoader.OnTrackSelected += (_, track) =>
         {
             Logging.Debug("Track selected: " + track);
         };
@@ -76,7 +73,6 @@ public class APILoader : Plugin
         
         ReferenceHub.OnPlayerAdded += ctx => Timing.CallDelayed(0.1f, () => SetupPlayer(ctx));
         FpcServerPositionDistributor.RoleSyncEvent += DisguiseHelper.OnRoleSyncEvent;
-        PlayerEvents.Left += HintHelper.RemoveHub;
         
         XazeHandlerManager.InternalInvoke();
     }

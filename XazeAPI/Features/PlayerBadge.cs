@@ -21,7 +21,7 @@ public class PlayerBadge(Player owner)
     {
         get
         {
-            if (!Owner.ReferenceHub.serverRoles.NamedColorsDic.TryGetValue(Owner.ReferenceHub.serverRoles.MyColor, out var color))
+            if (!ServerRoleColors.ColorsByName.TryGetValue(Owner.GroupColor, out var color))
                 return Color.clear;
             return color.SpeakingColor;
         }
