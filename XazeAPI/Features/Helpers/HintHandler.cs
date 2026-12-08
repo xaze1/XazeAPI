@@ -6,12 +6,15 @@
 // I <3 🦈s :3c
 
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
+using Hints;
 using LabApi.Events.Arguments.PlayerEvents;
 using LabApi.Features.Wrappers;
 using MEC;
 using RueI.API;
 using RueI.API.Elements;
+using RueI.API.Elements.Parameters;
 
 namespace XazeAPI.Features.Helpers
 {
@@ -19,7 +22,6 @@ namespace XazeAPI.Features.Helpers
     {
         // References
         public static readonly Tag BroadcastRef = new("Xaze-BroadcastRef");
-        public static readonly Tag DefaultRef = new("Xaze-DefaultRef");
         
         // Dictionaries
         private static readonly Dictionary<ReferenceHub, Tag> elementReferences = new();
@@ -38,20 +40,18 @@ namespace XazeAPI.Features.Helpers
             display.Update();
         }
 
-        public static Tag DisplayHint(this ReferenceHub hub, string Text, float duration, float position, Tag givenReference = null)
+        public static Tag DisplayHint(this ReferenceHub hub, string Text, float duration, float position, Tag givenReference = null, params ContentParameter[] hintParameters)
         {
             var display = RueDisplay.Get(hub);
 
             Tag elementReference = givenReference;
             
             if ((givenReference?.Equals(null)?? true) && !elementReferences.TryGetValue(hub, out elementReference))
-            {
                 elementReference = new();
-            }
 
             elementReferences[hub] = elementReference;
 
-            BasicElement displayElement = new BasicElement(position, Text);
+            BasicElement displayElement = new BasicElement(position, Text) { Parameters = hintParameters };
             display.Show(elementReference, displayElement);
             display.Update();
 
@@ -76,67 +76,65 @@ namespace XazeAPI.Features.Helpers
             return elementReference;
         }
 
-        public static Tag DisplayHint(this ReferenceHub hub, string Text, float duration, Tag givenReference = null) =>
-            DisplayHint(hub, Text, duration, 275f, givenReference);
+        public static Tag DisplayHint(this ReferenceHub hub, string Text, float duration, Tag givenReference = null, params ContentParameter[] hintParameters) =>
+            DisplayHint(hub, Text, duration, 275f, givenReference, hintParameters);
 
-        public static Tag DisplayHint(this ReferenceHub hub, string Text, Tag givenReference = null, float position = 275f) =>
-            DisplayHint(hub, Text, 5f, position, givenReference);
+        public static Tag DisplayHint(this ReferenceHub hub, string Text, Tag givenReference = null, float position = 275f, params ContentParameter[] hintParameters) =>
+            DisplayHint(hub, Text, 5f, position, givenReference, hintParameters);
 
-        public static Tag DisplayHint(this ReferenceHub hub, string Text, float duration) =>
-            DisplayHint(hub, Text, duration, 275f);
+        public static Tag DisplayHint(this ReferenceHub hub, string Text, float duration, params ContentParameter[] hintParameters) =>
+            DisplayHint(hub, Text, duration, 275f, null, hintParameters);
 
-        public static Tag DisplayHint(this ReferenceHub hub, string Text, Tag givenReference = null) =>
-            DisplayHint(hub, Text, 5f, 275f, givenReference);
+        public static Tag DisplayHint(this ReferenceHub hub, string Text, Tag givenReference = null, params ContentParameter[] hintParameters) =>
+            DisplayHint(hub, Text, 5f, 275f, givenReference, hintParameters);
 
-        public static Tag DisplayHint(this ReferenceHub hub, string Text) =>
-            DisplayHint(hub, Text, 5f, 275f);
+        public static Tag DisplayHint(this ReferenceHub hub, string Text, params ContentParameter[] hintParameters) =>
+            DisplayHint(hub, Text, 5f, 275f, null, hintParameters);
 
-        public static Tag DisplayHint(this Player player, string Text, float duration = 5f, float position = 275f, Tag givenReference = null)
+        public static Tag DisplayHint(this Player player, string Text, float duration = 5f, float position = 275f, Tag givenReference = null, params ContentParameter[] hintParameters)
         {
-            return player.ReferenceHub.DisplayHint(Text, duration, position, givenReference);
+            return player.ReferenceHub.DisplayHint(Text, duration, position, givenReference, hintParameters);
         }
 
-        public static Tag DisplayHint(this Player player, string Text, float duration = 5f, Tag givenReference = null) =>
-            DisplayHint(player.ReferenceHub, Text, duration, 275f, givenReference);
+        public static Tag DisplayHint(this Player player, string Text, float duration = 5f, Tag givenReference = null, params ContentParameter[] hintParameters) =>
+            DisplayHint(player.ReferenceHub, Text, duration, 275f, givenReference, hintParameters);
 
-        public static Tag DisplayHint(this Player player, string Text, float duration = 5f) =>
-            DisplayHint(player.ReferenceHub, Text, duration, 275f);
+        public static Tag DisplayHint(this Player player, string Text, float duration = 5f, params ContentParameter[] hintParameters) =>
+            DisplayHint(player.ReferenceHub, Text, duration, 275f, null, hintParameters);
 
-        public static Tag DisplayHint(this Player player, string Text, Tag givenReference = null, float position = 275f) =>
-            DisplayHint(player.ReferenceHub, Text, 5f, position, givenReference);
+        public static Tag DisplayHint(this Player player, string Text, Tag givenReference = null, float position = 275f, params ContentParameter[] hintParameters) =>
+            DisplayHint(player.ReferenceHub, Text, 5f, position, givenReference, hintParameters);
 
-        public static Tag DisplayHint(this Player player, string Text, Tag givenReference = null) =>
-            DisplayHint(player.ReferenceHub, Text, 5f, 275f, givenReference);
+        public static Tag DisplayHint(this Player player, string Text, Tag givenReference = null, params ContentParameter[] hintParameters) =>
+            DisplayHint(player.ReferenceHub, Text, 5f, 275f, givenReference, hintParameters);
 
-        public static Tag DisplayHint(this Player player, string Text) =>
-            DisplayHint(player.ReferenceHub, Text, 5f, 275f);
+        public static Tag DisplayHint(this Player player, string Text, params ContentParameter[] hintParameters) =>
+            DisplayHint(player.ReferenceHub, Text, 5f, 275f, null, hintParameters);
 
-        public static Tag DisplayBroadcast(this ReferenceHub hub, string Text, float duration = 5)
+        public static Tag DisplayBroadcast(this ReferenceHub hub, string Text, float duration = 5, params ContentParameter[] hintParameters)
         {
             hub.SendBroadcast(" ", (ushort)duration, Broadcast.BroadcastFlags.Normal, true);
-            return hub.DisplayHint(Text, duration, 950, BroadcastRef);
+            return hub.DisplayHint(Text, duration, 950, BroadcastRef, hintParameters);
         }
 
-        public static Tag DisplayBroadcast(this ReferenceHub hub, StringBuilder sb, float duration = 5) =>
-            hub.DisplayBroadcast(sb.ToString(), duration);
+        public static Tag DisplayBroadcast(this ReferenceHub hub, StringBuilder sb, float duration = 5, params ContentParameter[] hintParameters) =>
+            hub.DisplayBroadcast(sb.ToString(), duration, hintParameters);
 
-        public static Tag DisplayBroadcast(this Player plr, string Text, float duration = 5) =>
-            plr.ReferenceHub.DisplayBroadcast(Text, duration);
+        public static Tag DisplayBroadcast(this Player plr, string Text, float duration = 5, params ContentParameter[] hintParameters) =>
+            plr.ReferenceHub.DisplayBroadcast(Text, duration, hintParameters);
             
 
-        public static Tag DisplayBroadcast(this Player plr, StringBuilder sb, float duration = 5) =>
-            plr.ReferenceHub.DisplayBroadcast(sb.ToString(), duration);
+        public static Tag DisplayBroadcast(this Player plr, StringBuilder sb, float duration = 5, params ContentParameter[] hintParameters) =>
+            plr.ReferenceHub.DisplayBroadcast(sb.ToString(), duration, hintParameters);
 
-        public static void DisplayBroadcast(string Text, float duration = 5)
+        public static void DisplayBroadcast(string Text, float duration = 5, params ContentParameter[] hintParameters)
         {
             foreach (var plr in Player.ReadyList)
-            {
-                plr.DisplayBroadcast("<align=center><line-height=25>" + Text + "</align></line-height>", duration);
-            }
+                plr.DisplayBroadcast("<align=center><line-height=25>" + Text + "</align></line-height>", duration, hintParameters);
         }
 
-        public static void DisplayBroadcast(StringBuilder sb, float duration = 5) => 
-            DisplayBroadcast(sb.ToString(), duration);
+        public static void DisplayBroadcast(StringBuilder sb, float duration = 5, params ContentParameter[] hintParameters) => 
+            DisplayBroadcast(sb.ToString(), duration, hintParameters);
 
         internal static void RemoveHub(PlayerLeftEventArgs args)
         {

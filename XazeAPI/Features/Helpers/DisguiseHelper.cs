@@ -35,9 +35,7 @@ namespace XazeAPI.Features.Helpers
             Player Receiver = Player.Get(receiver);
 
             if (User is null || Receiver is null || !role.IsAlive() || !DisguisedPlayers.TryGetValue(user, out DisguisedPlayer disguise) || disguise.NeedsDisguise != null && !disguise.NeedsDisguise(Receiver.ReferenceHub))
-            {
                 return role;
-            }
 
             var roleBase = disguise.Disguise.GetRoleBase();
             if (roleBase is HumanRole { UsesUnitNames: true })

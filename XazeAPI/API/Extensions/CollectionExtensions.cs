@@ -39,7 +39,16 @@ public static class CollectionExtensions
         /// <param name="condition">The predicate</param>
         /// <param name="action">The action to execute</param>
         /// 
-        public void DoIf(Func<T, bool> condition, Action<T> action) => sequence.Where(condition).Do(action);
+        public void DoIf(Func<T, bool> condition, Action<T> action)
+        {
+            if (sequence is null)
+                return;
+            foreach (var value in sequence)
+            {
+                if (condition(value))
+                    action(value);
+            }
+        }
 
         /// <summary>A helper to add an item to a collection</summary>
         /// <param name="item">The item to add</param>

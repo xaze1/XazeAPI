@@ -117,9 +117,6 @@ namespace XazeAPI.API.Extensions
                 if (!EffectStackManager.TryGet(plr, out var manager))
                     return;
                 
-                if (stack.IsPrefab)
-                    stack = stack.Clone();
-                
                 manager.AddStack(effectType, stack);
             }
 
@@ -334,9 +331,6 @@ namespace XazeAPI.API.Extensions
             {
                 if (!EffectStackManager.TryGet(hub, out var manager))
                     return;
-
-                if (stack.IsPrefab)
-                    stack = stack.Clone();
                 
                 manager.AddStack(effectType, stack);
             }

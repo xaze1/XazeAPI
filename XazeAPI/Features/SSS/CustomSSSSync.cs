@@ -21,7 +21,7 @@ namespace XazeAPI.Features.SSS
             PlayerEvents.Joined += args =>
             {
                 var plr = args.Player;
-                if (!plr.IsPlayer)
+                if (plr is not { IsPlayer: true })
                     return;
                 
                 if (DefinedSettings.TryGetValue(plr.UserId, out var settings))
@@ -34,7 +34,7 @@ namespace XazeAPI.Features.SSS
             PlayerEvents.Left += args =>
             {
                 var plr = args.Player;
-                if (!plr.IsPlayer)
+                if (plr is not { IsPlayer: true } || plr.UserId.IsNullOrWhiteSpace())
                     return;
 
                 DefinedSettings.Remove(plr.UserId);
@@ -62,7 +62,7 @@ namespace XazeAPI.Features.SSS
                 return setting;
             });
             
-            foreach (var settings in playerSetting.GetSettings())
+            foreach (var settings in playerSetting.GetSettings(true))
             {
                 if (settings.SettingId != settingId || settings.GetType() != typeof(T))
                     continue;

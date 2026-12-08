@@ -9,6 +9,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using CustomPlayerEffects;
+using InventorySystem.Items.MarshmallowMan;
 using JetBrains.Annotations;
 using LabApi.Events.Arguments.PlayerEvents;
 using LabApi.Events.Handlers;
@@ -31,6 +32,7 @@ public class EffectStackManager : MonoBehaviour
         typeof(SeveredHands),
         typeof(Blindness),
         typeof(PocketCorroding),
+        typeof(MarshmallowEffect)
     ];
     
     [ThreadStatic]
@@ -158,9 +160,6 @@ public class EffectStackManager : MonoBehaviour
     {
         if (_owner == null)
             return;
-
-        if (stack.IsPrefab)
-            throw new ArgumentException("Cannot add a prefab " + nameof(EffectStack) + ". Use " + nameof(EffectStack.Clone) + " when adding");
 
         if (BlacklistedEffects.Contains(effectType))
         {

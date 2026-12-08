@@ -5,14 +5,14 @@
 // 
 // I <3 🦈s :3c
 
+using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using GameCore;
-using InventorySystem.Items.Firearms;
 using LabApi.Features.Wrappers;
 using PlayerRoles;
 using PlayerStatsSystem;
-using XazeAPI.API.DiscordWebhook.Data;
 using XazeAPI.API.DiscordWebhook.Data.Builders;
 using XazeAPI.API.Extensions;
 using XazeAPI.Features;
@@ -47,6 +47,10 @@ namespace XazeAPI.API.DiscordWebhook
         public const int colorYellow = 0xE6C71F;
 
         public const string AvatarUrl = "https://i.imgur.com/u5WGSbz.jpeg";
+
+        private static ConcurrentDictionary<string, Queue<Action<ComponentBuilderV2>>> DiscordQueue { get; } = new();
+        private static readonly TickTimer _queueTimer = new(TimeSpan.FromSeconds(1));
+        private static readonly object _queueLock = new();
         
         public static void Initialize()
         {
@@ -56,6 +60,24 @@ namespace XazeAPI.API.DiscordWebhook
             isInitialized = true;
             ServerName = ConfigFile.ServerConfig.GetString("server_name", "My Server Name");
             ConfigFile.OnConfigReloaded += OnReloaded;
+            _queueTimer.Tick += UpdateQueue;
+        }
+
+        private static void UpdateQueue()
+        {
+            _queueTimer.Stop();
+            lock (_queueLock)
+            {
+                foreach (var (webhook, builders) in DiscordQueue)
+                {
+                    var builder = new ComponentBuilderV2();
+                    foreach (var action in builders)
+                        action.InvokeSafely(builder);
+                
+                    SendMessage(builder.BuildHttpContent(), webhook);
+                }
+                DiscordQueue.Clear();
+            }
         }
 
         private static void OnReloaded()
@@ -97,135 +119,163 @@ namespace XazeAPI.API.DiscordWebhook
             });
         }
 
-        public static void JoinLog(string webhoolUrl, Player player, string PluginName = "Plugin")
+        public static void JoinLog(string webhookUrl, Player player, string PluginName = "Plugin")
         {
             if (player == null)
                 return;
 
-            var builder = new ComponentBuilderV2()
-                .WithUsername(PluginName + "-JoinLog")
-                .WithAvatarUrl(AvatarUrl)
-                .WithContainer(container => container
-                    .WithAccentColor(colorGreen)
-                    .WithTextDisplay($"### 📥 {player.DisplayName.RemoveRichTags()} joined " + ServerName.RemoveRichTags())
-                    .WithSeparator(true, 1)
-                    .WithTextDisplay(sb =>
-                    {
-                        sb.AppendLine($"User ID: `{player.UserId}`");
+            Queue<Action<ComponentBuilderV2>> queue;
+            lock (_queueLock)
+            {
+                if (!DiscordQueue.TryGetValue(webhookUrl, out queue))
+                    DiscordQueue.TryAdd(webhookUrl, queue = new());
+            }
+            
+            queue.Enqueue(b =>
+            {
+                b.WithUsername(PluginName + "-JoinLog")
+                    .WithAvatarUrl(AvatarUrl)
+                    .WithContainer(container => container
+                        .WithAccentColor(colorGreen)
+                        .WithTextDisplay($"### 📥 {player.DisplayName.RemoveRichTags()} joined " + ServerName.RemoveRichTags())
+                        .WithSeparator(true, 1)
+                        .WithTextDisplay(sb =>
+                        {
+                            sb.AppendLine($"User ID: `{player.UserId}`");
                         
-                        if (!player.GroupName.IsNullOrWhiteSpace())
-                            sb.AppendLine($"Group: `{player.GroupName}`");
+                            if (!player.GroupName.IsNullOrWhiteSpace())
+                                sb.AppendLine($"Group: `{player.GroupName}`");
 
-                        sb.AppendLine($"Round In Progress: `{RoundSummary.RoundInProgress()}`")
-                            .AppendLine($"Player Count: `{Player.Count}/{Server.MaxPlayers}`");
-                    }));
-
-            SendMessage(builder.BuildHttpContent(), webhoolUrl);
+                            sb.AppendLine($"Round In Progress: `{RoundSummary.RoundInProgress()}`")
+                                .AppendLine($"Player Count: `{Player.Count}/{Server.MaxPlayers}`");
+                        }));
+            });
+            
+            _queueTimer.Start();
         }
         
         public static void LeaveLog(string webhookUrl, Player player, string PluginName = "Plugin")
         {
             if (player is not { IsPlayer: true }) 
                 return;
-
-            var builder = new ComponentBuilderV2()
-                .WithUsername($"{PluginName}-LeaveLog")
-                .WithAvatarUrl(AvatarUrl)
-                .WithContainer(container => container
-                    .WithAccentColor(colorRed)
-                    .WithTextDisplay($"### 📤 {player.DisplayName.RemoveRichTags()} left " + ServerName.RemoveRichTags())
-                    .WithSeparator(divider: true, spacing: 1)
-                    .WithTextDisplay(sb =>
-                    {
-                        sb.AppendLine($"User ID: `{player.UserId}`");
+            
+            Queue<Action<ComponentBuilderV2>> queue;
+            lock (_queueLock)
+            {
+                if (!DiscordQueue.TryGetValue(webhookUrl, out queue))
+                    DiscordQueue.TryAdd(webhookUrl, queue = new());
+            }
+            
+            queue.Enqueue(b =>
+            {
+                b.WithUsername($"{PluginName}-LeaveLog")
+                    .WithAvatarUrl(AvatarUrl)
+                    .WithContainer(container => container
+                        .WithAccentColor(colorRed)
+                        .WithTextDisplay($"### 📤 {player.DisplayName.RemoveRichTags()} left " + ServerName.RemoveRichTags())
+                        .WithSeparator(divider: true, spacing: 1)
+                        .WithTextDisplay(sb =>
+                        {
+                            sb.AppendLine($"User ID: `{player.UserId}`");
                         
-                        if (!player.GroupName.IsNullOrWhiteSpace())
-                            sb.AppendLine($"Group: `{player.GroupName}`");
+                            if (!player.GroupName.IsNullOrWhiteSpace())
+                                sb.AppendLine($"Group: `{player.GroupName}`");
 
-                        if (player.Role != RoleTypeId.Destroyed)
-                            sb.AppendLine("Role: " + player.RoleBase.RoleName);
+                            if (player.Role != RoleTypeId.Destroyed)
+                                sb.AppendLine("Role: " + player.RoleBase.RoleName);
 
-                        sb.AppendLine($"Round In Progress: `{RoundSummary.RoundInProgress()}`")
-                            .AppendLine($"Player Count: `{Player.Count}/{Server.MaxPlayers}`");
-                    }));
-
-            SendMessage(builder.BuildHttpContent(), webhookUrl);
+                            sb.AppendLine($"Round In Progress: `{RoundSummary.RoundInProgress()}`")
+                                .AppendLine($"Player Count: `{Player.Count}/{Server.MaxPlayers}`");
+                        }));
+            });
+            
+            _queueTimer.Start();
         }
 
         public static void DeathLog(string webhookUrl, Player Attacker, Player Target, bool isSuicide, DamageHandlerBase damageHandler, string PluginName = "Plugin")
         {
-            if (Target == null) return;
-
-            var builder = new ComponentBuilderV2()
-                .WithUsername($"{PluginName}-DeathLog")
-                .WithAvatarUrl(AvatarUrl);
-
-            builder.WithContainer(container =>
+            if (Target == null) 
+                return;
+            
+            Queue<Action<ComponentBuilderV2>> queue;
+            lock (_queueLock)
             {
-                container.WithAccentColor(colorRed);
+                if (!DiscordQueue.TryGetValue(webhookUrl, out queue))
+                    DiscordQueue.TryAdd(webhookUrl, queue = new());
+            }
 
-                container.WithTextDisplay(isSuicide
-                    ? $"### 💀 {Target.DisplayName.RemoveRichTags()} died"
-                    : $"### ⚔️ {Target.DisplayName.RemoveRichTags()} died to {Attacker?.DisplayName.RemoveRichTags() ?? "Unknown"}");
-
-                container.WithSeparator(divider: true, spacing: 1);
-                container.WithTextDisplay(
-                    $"**Death Reason:** {damageHandler.ServerLogsText}\n" +
-                    $"**Damage Type:** {damageHandler.getDamageType()}\n" +
-                    $"**Damage:** `{damageHandler.getDamage()}`"
-                );
-
-                // Target Info Block
-                container.WithSeparator();
-                container.WithTextDisplay(sb =>
+            queue.Enqueue(builder =>
+            {
+                builder.WithUsername($"{PluginName}-DeathLog")
+                    .WithAvatarUrl(AvatarUrl);
+                
+                builder.WithContainer(container =>
                 {
-                    sb.AppendLine("### Target Info")
-                        .AppendLine($"**Username:** {Target.Nickname}")
-                        .AppendLine($"**User ID:** {Target.UserId}");
+                    container.WithAccentColor(colorRed);
 
-                    if (!Target.GroupName.IsNullOrWhiteSpace())
-                        sb.AppendLine($"**Group:**: `{Target.GroupName}`");
+                    container.WithTextDisplay(isSuicide
+                        ? $"### 💀 {Target.DisplayName.RemoveRichTags()} died"
+                        : $"### ⚔️ {Target.DisplayName.RemoveRichTags()} died to {Attacker?.DisplayName.RemoveRichTags() ?? "Unknown"}");
 
-                    sb.AppendLine("**Role**: " + Target.Role);
-                    
-                    if (!Target.CustomInfo.IsNullOrWhiteSpace())
-                        sb.AppendLine("**Custom Info:** " + Target.CustomInfo);
+                    container.WithSeparator(divider: true, spacing: 1);
+                    container.WithTextDisplay(
+                        $"**Death Reason:** {damageHandler.ServerLogsText}\n" +
+                        $"**Damage Type:** {damageHandler.getDamageType()}\n" +
+                        $"**Damage:** `{damageHandler.getDamage()}`"
+                    );
 
-                    if (!isSuicide)
+                    // Target Info Block
+                    container.WithSeparator();
+                    container.WithTextDisplay(sb =>
                     {
-                        sb.AppendLine("**Was Cuffed:** " + Target.IsDisarmed + (Target.IsDisarmed? $" (by {Target.DisarmedBy?.Nickname})" : ""))
-                            .AppendLine("**Is Armed:** " + Target.Items.Any(i => i.Category is ItemCategory.Firearm or ItemCategory.SpecialWeapon));
-                    }
+                        sb.AppendLine("### Target Info")
+                            .AppendLine($"**Username:** {Target.Nickname}")
+                            .AppendLine($"**User ID:** {Target.UserId}");
 
-                    if (XazePlayer.TryGet(Target, out var xPlr) && xPlr.IsDisguised)
-                        sb.AppendLine("**Disguise:** " + xPlr.Disguise);
-                });
+                        if (!Target.GroupName.IsNullOrWhiteSpace())
+                            sb.AppendLine($"**Group:**: `{Target.GroupName}`");
 
-                // Attacker Info Block (If not suicide)
-                if (isSuicide || Attacker == null)
-                    return;
+                        sb.AppendLine("**Role**: " + Target.Role);
+                        
+                        if (!Target.CustomInfo.IsNullOrWhiteSpace())
+                            sb.AppendLine("**Custom Info:** " + Target.CustomInfo);
 
-                container.WithSeparator();
-                container.WithTextDisplay(sb =>
-                {
-                    sb.AppendLine("### Attacker Info")
-                        .AppendLine($"**Username:** {Attacker.Nickname}")
-                        .AppendLine($"**User ID:** {Attacker.UserId}");
+                        if (!isSuicide)
+                        {
+                            sb.AppendLine("**Was Cuffed:** " + Target.IsDisarmed + (Target.IsDisarmed? $" (by {Target.DisarmedBy?.Nickname})" : ""))
+                                .AppendLine("**Is Armed:** " + Target.Items.Any(i => i.Category is ItemCategory.Firearm or ItemCategory.SpecialWeapon));
+                        }
 
-                    if (!Attacker.GroupName.IsNullOrWhiteSpace())
-                        sb.AppendLine($"**Group:**: `{Attacker.GroupName}`");
+                        if (XazePlayer.TryGet(Target, out var xPlr) && xPlr.IsDisguised)
+                            sb.AppendLine("**Disguise:** " + xPlr.Disguise);
+                    });
 
-                    sb.AppendLine("**Role**: " + Attacker.Role);
-                    
-                    if (!Attacker.CustomInfo.IsNullOrWhiteSpace())
-                        sb.AppendLine("**Custom Info:** " + Attacker.CustomInfo);
+                    // Attacker Info Block (If not suicide)
+                    if (isSuicide || Attacker == null)
+                        return;
 
-                    if (XazePlayer.TryGet(Attacker, out var xPlr) && xPlr.IsDisguised)
-                        sb.AppendLine("**Disguise:** " + xPlr.Disguise);
+                    container.WithSeparator();
+                    container.WithTextDisplay(sb =>
+                    {
+                        sb.AppendLine("### Attacker Info")
+                            .AppendLine($"**Username:** {Attacker.Nickname}")
+                            .AppendLine($"**User ID:** {Attacker.UserId}");
+
+                        if (!Attacker.GroupName.IsNullOrWhiteSpace())
+                            sb.AppendLine($"**Group:**: `{Attacker.GroupName}`");
+
+                        sb.AppendLine("**Role**: " + Attacker.Role);
+                        
+                        if (!Attacker.CustomInfo.IsNullOrWhiteSpace())
+                            sb.AppendLine("**Custom Info:** " + Attacker.CustomInfo);
+
+                        if (XazePlayer.TryGet(Attacker, out var xPlr) && xPlr.IsDisguised)
+                            sb.AppendLine("**Disguise:** " + xPlr.Disguise);
+                    });
                 });
             });
-
-            SendMessage(builder.BuildHttpContent(), webhookUrl);
+            
+            _queueTimer.Start();
         }
 
         // BanLog Overload 1 (Player Issuer, Player Target)
@@ -266,33 +316,42 @@ namespace XazeAPI.API.DiscordWebhook
             int years = timespan.Days / 365;
             int days = timespan.Days - (years * 365);
             string readableTimespan = $"{years} Years {days} Days, {timespan.Hours} Hours, {timespan.Minutes} Minutes, {timespan.Seconds} Seconds";
+            
+            Queue<Action<ComponentBuilderV2>> queue;
+            lock (_queueLock)
+            {
+                if (!DiscordQueue.TryGetValue(webhookUrl, out queue))
+                    DiscordQueue.TryAdd(webhookUrl, queue = new());
+            }
+            
+            queue.Enqueue(b =>
+            {
+                b.WithUsername($"{pluginName}-BanLog")
+                    .WithAvatarUrl(AvatarUrl)
+                    .WithContainer(container =>
+                    {
+                        container.WithAccentColor(colorRed);
 
-            var builder = new ComponentBuilderV2()
-                .WithUsername($"{pluginName}-BanLog")
-                .WithAvatarUrl(AvatarUrl)
-                .WithContainer(container =>
-                {
-                    container.WithAccentColor(colorRed);
+                        string title = updated ? $"🔨 Player {targetNick}'s ban was updated" : $"🔨 Player {targetNick}({targetUserId}) was banned";
+                        container.WithTextDisplay($"### {title}");
 
-                    string title = updated ? $"🔨 Player {targetNick}'s ban was updated" : $"🔨 Player {targetNick}({targetUserId}) was banned";
-                    container.WithTextDisplay($"### {title}");
+                        container.WithSeparator(divider: true, spacing: 1);
 
-                    container.WithSeparator(divider: true, spacing: 1);
+                        string desc = updated
+                            ? $"**Ban updated by:** {issuerStr}"
+                            : $"**Ban issued by:** {issuerStr}\n**Target IP:** || {targetIp} || *(unhide to unban)*";
 
-                    string desc = updated
-                        ? $"**Ban updated by:** {issuerStr}"
-                        : $"**Ban issued by:** {issuerStr}\n**Target IP:** || {targetIp} || *(unhide to unban)*";
+                        container.WithTextDisplay(desc);
 
-                    container.WithTextDisplay(desc);
-
-                    string durationLabel = updated ? "New Duration" : "Duration";
-                    container.WithTextDisplay(
-                        $"**Reason:** {reason}\n" +
-                        $"**{durationLabel}:** `{readableTimespan}`"
-                    );
-                });
-
-            SendMessage(builder.BuildHttpContent(), webhookUrl);
+                        string durationLabel = updated ? "New Duration" : "Duration";
+                        container.WithTextDisplay(
+                            $"**Reason:** {reason}\n" +
+                            $"**{durationLabel}:** `{readableTimespan}`"
+                        );
+                    });
+            });
+            
+            _queueTimer.Start();
         }
     }
 }

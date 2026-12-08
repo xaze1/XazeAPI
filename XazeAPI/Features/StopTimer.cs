@@ -14,7 +14,7 @@ namespace XazeAPI.Features;
 
 extern alias SystemNonSL;
 
-public class StopTimer(TimeSpan duration, Action callback = null)
+public sealed class StopTimer(TimeSpan duration, Action callback = null)
 {
     private long _startTimestamp;
     private CancellationTokenSource cts;
@@ -41,9 +41,7 @@ public class StopTimer(TimeSpan duration, Action callback = null)
     public void Stop()
     {
         if (IsRunning)
-        {
             IsRunning = false;
-        }
 
         cts?.Cancel();
         cts = null;
@@ -77,14 +75,10 @@ public class StopTimer(TimeSpan duration, Action callback = null)
     private TimeSpan GetElapsedTime()
     {
         if (_finished)
-        {
             return _duration;
-        }
         
         if (!IsRunning)
-        {
             return TimeSpan.Zero;
-        }
         
         return TimeSpan.FromSeconds((SystemNonSL::System.Diagnostics.Stopwatch.GetTimestamp() - _startTimestamp) / (double)SystemNonSL::System.Diagnostics.Stopwatch.Frequency);
     }

@@ -19,8 +19,10 @@ using PlayerStatsSystem;
 using XazeAPI.API;
 using XazeAPI.API.AudioCore.FakePlayers;
 using XazeAPI.API.AudioCore.Speakers;
+using XazeAPI.API.DiscordWebhook;
 using XazeAPI.API.EffectStacks;
 using XazeAPI.API.Events.Handler;
+using XazeAPI.API.Knockback;
 using XazeAPI.API.Stats;
 using XazeAPI.Features;
 using XazeAPI.Features.Helpers;
@@ -55,8 +57,10 @@ public class APILoader : Plugin
         Logging.ServerLog(ConsoleColor.DarkMagenta, "Thank you for using XazeAPI! Version", Version);
         CustomSSSSync.Init();
         LightSystem.Init();
+        KnockbackManager.Init();
         XazeHandlerManager.InitializeEvents();
         CustomHandlersManager.RegisterEventsHandler(new EventHandler());
+        WebhookTest.Initialize();
         
         Patches.PatchCategory(PatchGroup);
 

@@ -14,58 +14,40 @@ namespace XazeAPI.Features.Helpers
 {
     public static class TextToyHelper
     {
-        public static IEnumerator<float> FadeOutText(TextToy text, float speed = 5f)
+        public static IEnumerator<float> MoveTextUp(TextToy text, Vector3 deltaPos, float duration, params Player[] targets)
         {
-            if (text == null || text.Base == null) yield break;
-            var textMesh = text.Base._textMesh;
-
-            while (textMesh is { alpha: > 0f })
+            var startPos = text.Position;
+            var endPos = startPos + deltaPos;
+            float elapsed = 0;
+            
+            while (elapsed < duration)
             {
-                textMesh.alpha = Mathf.Max(0f, textMesh.alpha - Time.deltaTime * speed);
+                elapsed += Time.deltaTime;
+                
+                float t = Mathf.Clamp01(elapsed / duration);
+                text.Position = Vector3.Lerp(startPos, endPos, t);
+
+                if (targets.Length > 0)
+                    text.Update(targets);
+                
                 yield return Timing.WaitForOneFrame;
             }
+            text.Position = endPos;
+            
+            if (targets.Length <= 0)
+                yield break;
+            text.Update(targets);
         }
 
-        public static IEnumerator<float> FadeInText(TextToy text, float speed = 5f)
+        public static IEnumerator<float> MoveAnimation(TextToy text, Vector3 deltaPos, float duration, params Player[] targets)
         {
-            if (text == null || text.Base == null) yield break;
-            var textMesh = text.Base._textMesh;
-
-            while (textMesh is { alpha: < 1f })
-            {
-                textMesh.alpha = Mathf.Min(1f, textMesh.alpha + Time.deltaTime * speed);
-                yield return Timing.WaitForOneFrame;
-            }
-        }
-
-        public static IEnumerator<float> MoveTextUp(TextToy text, int steps = 10)
-        {
-            for (int i = 0; i < steps; i++)
-            {
-                if (text == null) yield break;
-                text.Position += Vector3.up * 0.1f;
-                yield return Timing.WaitForSeconds(0.05f);
-            }
-        }
-
-        public static IEnumerator<float> FadeAnimation(TextToy text, float wait = 4f, bool move = true)
-        {
-            yield return Timing.WaitUntilDone(FadeInText(text, 2f));
-            yield return Timing.WaitForSeconds(wait);
-        
-            if (move)
-            {
-                yield return Timing.WaitUntilDone(MoveTextUp(text));
-            }
-
-            yield return Timing.WaitUntilDone(FadeOutText(text, 2f));
+            yield return Timing.WaitUntilDone(MoveTextUp(text, deltaPos, duration, targets));
             text?.Destroy();
-        }
-
-        public static IEnumerator<float> MoveAnimation(TextToy text, int steps = 10)
-        {
-            yield return Timing.WaitUntilDone(MoveTextUp(text, steps));
-            text?.Destroy();
+            
+            if (targets.Length <= 0)
+                yield break;
+            
+            text.Destroy(targets);
         }
     }
 }

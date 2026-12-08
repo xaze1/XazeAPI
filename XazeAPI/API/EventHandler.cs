@@ -8,6 +8,7 @@
 using LabApi.Events.Arguments.PlayerEvents;
 using LabApi.Events.CustomHandlers;
 using PlayerRoles;
+using XazeAPI.API.Extensions;
 using XazeAPI.API.Stats;
 using XazeAPI.Features;
 using XazeAPI.Features.AoEs;
@@ -51,6 +52,9 @@ public class EventHandler : CustomEventsHandler
 
     public override void OnPlayerLeft(PlayerLeftEventArgs ev)
     {
+        if (ev.Player == null || ev.Player.UserId.IsNullOrWhiteSpace())
+            return;
+        
         base.OnPlayerLeft(ev);
         if (!XazePlayer.Dictionary.TryGetValue(ev.Player.UserId, out var xPlr))
             return;

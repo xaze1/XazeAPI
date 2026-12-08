@@ -34,18 +34,28 @@ namespace XazeAPI.Features.Helpers
             }
         }
 
-        public static void ChangeFacilityLight(Color color, Func<RoomLightController, bool> IsEligible = null)
+        public static void ChangeFacilityLight(Color color)
         {
             foreach (var controller in RoomLightController.Instances)
             {
-                if (controller.OverrideColor == color || IsEligible != null && !IsEligible.InvokeSafely(controller)) 
+                if (controller.OverrideColor == color) 
+                    continue;
+                controller.NetworkOverrideColor = color;
+            }
+        }
+
+        public static void ChangeFacilityLight(Color color, Func<RoomLightController, bool> IsEligible)
+        {
+            foreach (var controller in RoomLightController.Instances)
+            {
+                if (controller.OverrideColor == color || !IsEligible.InvokeSafely(controller)) 
                     continue;
 
                 controller.NetworkOverrideColor = color;
             }
         }
 
-        public static void ChangeFacilityLight(float r, float b, float g, Func<RoomLightController, bool> IsEligible = null) => ChangeFacilityLight(new Color(r / 255f, b / 255f, g / 255f), IsEligible);
+        public static void ChangeFacilityLight(float r, float b, float g, Func<RoomLightController, bool> IsEligible = null) => ChangeFacilityLight(new Color(r / 255f, b / 255f, g / 255f), IsEligible ?? (_ => true));
 
         public static Room GetApiRoom(this RoomIdentifier room)
         {

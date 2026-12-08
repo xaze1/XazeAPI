@@ -16,7 +16,6 @@ public class EffectStack(string id)
 {
     public string Id { get; } = id ?? Guid.NewGuid().ToString();
     public bool IsActive => Duration == 0f || TimeLeft > 0f;
-    public bool IsPrefab { get; private init; }
 
     public byte MaxIntensity { get; set; } = byte.MaxValue;
 
@@ -72,10 +71,7 @@ public class EffectStack(string id)
 
     public EffectStack Clone()
     {
-        var stack = new EffectStack(this)
-        {
-            IsPrefab = false
-        };
+        var stack = new EffectStack(this);
         return stack;
     }
 
@@ -104,5 +100,27 @@ public class EffectStack(string id)
         
         _intensityCalc = stack._intensityCalc;
         _canBeRemovedCalc = stack._canBeRemovedCalc;
+    }
+
+    public override bool Equals(object obj)
+    {
+        if (obj is not EffectStack stack)
+            return false;
+        return Id == stack.Id;
+    }
+
+    public override int GetHashCode()
+    {
+        var hash = new System.HashCode();
+
+        hash.Add(nameof(EffectStack));
+        hash.Add(Id);
+        
+        return hash.ToHashCode();
+    }
+
+    public override string ToString()
+    {
+        return $"{nameof(EffectStack)}[Id={Id}, Intensity={Intensity}, MaxIntensity={MaxIntensity}, Duration={Duration}, CanBeRemoved={CanBeRemoved}]";
     }
 }
