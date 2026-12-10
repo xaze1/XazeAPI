@@ -6,9 +6,7 @@
 // I <3 🦈s :3c
 
 using System;
-using JetBrains.Annotations;
 using LabApi.Events.Arguments.Interfaces;
-using LabApi.Events.Arguments.PlayerEvents;
 using LabApi.Features.Wrappers;
 using XazeAPI.API.AudioCore.FakePlayers;
 using XazeAPI.API.Interfaces;

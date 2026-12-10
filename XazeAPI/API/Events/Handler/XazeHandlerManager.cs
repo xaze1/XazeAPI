@@ -16,13 +16,13 @@ namespace XazeAPI.API.Events.Handler;
 public static class XazeHandlerManager
 {
     public static bool Initialized { get; private set; }
-    public static event LabEventHandler RegisterPluginEvents;
-    public static event LabEventHandler RegisterEventHandlers;
+    public static readonly LabEvent RegisterPluginEvents = new();
+    public static readonly LabEvent RegisterEventHandlers = new();
     
-    private struct PluginEvent(string method, EventInfo @event)
+    private struct PluginEvent(string method, LabEvent @event)
     {
         public readonly string methodDelegate = method;
-        public readonly EventInfo Event = @event;
+        public readonly LabEvent Event = @event;
     }
 
     private static readonly List<PluginEvent> Events = new();
@@ -37,31 +37,36 @@ public static class XazeHandlerManager
     public static void UnregisterEventsHandler<T>(T handler) where T : XazeEventHandler
     {
         foreach (var internalEvent in handler.InternalEvents) 
-            internalEvent.Key.RemoveEventHandler(null, internalEvent.Value);
+            internalEvent.Key.Remove(internalEvent.Value);
         
         handler.InternalEvents.Clear();
     }
 
     public static void AddEvent(string method, Type type, string name)
     {
-        Events.Add(new PluginEvent(method, type.GetEvent(name)));
+        var field = type.GetField(name);
+        if (field.GetValue(null) is not LabEvent @event)
+            return;
+        
+        Events.Add(new PluginEvent(method, @event));
     }
 
     public static void CheckEvent<T>(
       T handler,
       Type handlerType,
       string methodDelegate,
-      EventInfo key)
+      LabEvent key)
       where T : XazeEventHandler
     {
         MethodInfo method = handlerType.GetMethod(methodDelegate, BindingFlags.Instance | BindingFlags.Public);
         if (method == null || !IsOverride(method))
-        {
             return;
-        }
-      
-        Delegate handler1 = Delegate.CreateDelegate(key.EventHandlerType, handler, method);
-        key.AddEventHandler(null, handler1);
+        
+        var genericArguments = key.GetType().GetGenericArguments();
+        var handler1 = Delegate.CreateDelegate(genericArguments.Length == 0 ? typeof(LabEventHandler) : typeof(LabEventHandler<>).MakeGenericType(genericArguments[0]), handler, method);
+
+        var priority = LabEvent.GetPriority(handler1);
+        key.Add(handler1, priority);
         handler.InternalEvents.Add(key, handler1);
     }
 
@@ -84,12 +89,12 @@ public static class XazeHandlerManager
         AddEvent(nameof(XazeEventHandler.OnPlayerScaleChanging), typeof(XazeEvents), nameof(XazeEvents.ScaleChanging));
         AddEvent(nameof(XazeEventHandler.OnHurting), typeof(XazeEvents), nameof(XazeEvents.Hurting));
         
-        RegisterPluginEvents.InvokeEvent();
+        RegisterPluginEvents.Invoke();
         Initialized = true;
     }
 
     internal static void InternalInvoke()
     {
-        RegisterEventHandlers.InvokeEvent();
+        RegisterEventHandlers.Invoke();
     }
 }

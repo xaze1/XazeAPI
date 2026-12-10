@@ -72,7 +72,7 @@ public sealed class TickTimer()
 
                 cts.Token.ThrowIfCancellationRequested();
 
-                Tick?.InvokeEvent();
+                Tick?.Invoke();
             }
         }
         catch (OperationCanceledException)

@@ -12,7 +12,7 @@ namespace XazeAPI.Features.Model.Schematics.Properties;
 
 public sealed class PrimitiveProperty : BlockProperty
 {
-    public PrimitiveType PrimitiveType { get; set; }
+    public PrimitiveToyType PrimitiveType { get; set; }
     public Color Color { get; set; }
     public PrimitiveFlags PrimitiveFlags { get; set; }
 }

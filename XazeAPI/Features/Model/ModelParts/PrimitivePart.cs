@@ -28,7 +28,7 @@ public class PrimitivePart : ModelPart
         }
     } = Color.clear;
 
-    public PrimitiveType Type
+    public PrimitiveToyType Type
     {
         get;
         set
@@ -36,7 +36,7 @@ public class PrimitivePart : ModelPart
             field = value;
             Part?.Type = value;
         }
-    } = PrimitiveType.Sphere;
+    } = PrimitiveToyType.Sphere;
 
     public PrimitiveFlags Flags
     {
@@ -63,7 +63,7 @@ public class PrimitivePart : ModelPart
         return this;
     }
         
-    public PrimitivePart WithType(PrimitiveType type)
+    public PrimitivePart WithType(PrimitiveToyType type)
     {
         Type = type;
         return this;

@@ -8,13 +8,8 @@
 using System;
 using System.Collections.Generic;
 using LabApi.Features.Wrappers;
-using SecretLabNAudio.Core;
 using SecretLabNAudio.Core.SendEngines;
-using UnityEngine;
-using VoiceChat;
 using VoiceChat.Networking;
-using XazeAPI.API.AudioCore.FakePlayers;
-using XazeAPI.API.Events;
 using XazeAPI.API.Structures;
 
 namespace XazeAPI.API.AudioCore.Speakers;
@@ -29,19 +24,13 @@ public class CustomSpeakerEngine : SendEngine
     protected override bool Broadcast(Player player, AudioMessage message)
     {
         if (!Filter.Invoke(player))
-        {
             return false;
-        }
         
         if (!BroadcastTo.IsEmpty() && !BroadcastTo.Contains(player.PlayerId))
-        {
             return false;
-        }
 
         if (HearOverride.IsSet && !HearOverride.PlayerCanHear(player))
-        {
             return false;
-        }
         
         BroadcastingSound?.Invoke(player, message);
         return base.Broadcast(player, message);

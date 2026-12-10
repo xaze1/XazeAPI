@@ -5,17 +5,19 @@
 // 
 // I <3 🦈s :3c
 
+using AdminToys;
 using Footprinting;
 using LabApi.Features.Wrappers;
 using Mirror;
 using UnityEngine;
 using PrimitiveFlags = AdminToys.PrimitiveFlags;
+using PrimitiveObjectToy = LabApi.Features.Wrappers.PrimitiveObjectToy;
 
 namespace XazeAPI.Features.Helpers
 {
     public static class PrimitiveHelper
     {
-        public static PrimitiveObjectToy spawnPrimitive(Vector3 position, PrimitiveType shape, Color color, Vector3 scale, bool collision = false, ReferenceHub spawner = null, ReferenceHub specificPlayer = null)
+        public static PrimitiveObjectToy spawnPrimitive(Vector3 position, PrimitiveToyType shape, Color color, Vector3 scale, bool collision = false, ReferenceHub spawner = null, ReferenceHub specificPlayer = null)
         {
             PrimitiveObjectToy primitiveObject = PrimitiveObjectToy.Create(position, Quaternion.identity, scale, null, false);
             primitiveObject.Type = shape;
@@ -54,7 +56,7 @@ namespace XazeAPI.Features.Helpers
             return primitiveObject;
         }
 
-        public static PrimitiveObjectToy spawnPrimitive(Transform transform, PrimitiveType shape, Vector3 scale, Color color, bool collision)
+        public static PrimitiveObjectToy spawnPrimitive(Transform transform, PrimitiveToyType shape, Vector3 scale, Color color, bool collision)
         {
             PrimitiveObjectToy primitiveObject = PrimitiveObjectToy.Create(transform, false);
             primitiveObject.Type = shape;
@@ -114,7 +116,7 @@ namespace XazeAPI.Features.Helpers
             return primitive;
         }
         
-        public static PrimitiveObjectToy updatePrimitive(this PrimitiveObjectToy primitive, ReferenceHub specificPlayer, PrimitiveType shape)
+        public static PrimitiveObjectToy updatePrimitive(this PrimitiveObjectToy primitive, ReferenceHub specificPlayer, PrimitiveToyType shape)
         {
             primitive.Type = shape;
 

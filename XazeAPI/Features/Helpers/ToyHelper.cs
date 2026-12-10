@@ -7,30 +7,12 @@
 
 namespace XazeAPI.Features.Helpers;
 
-using AdminToys;
-using JetBrains.Annotations;
 using LabApi.Features.Wrappers;
 using Mirror;
 using UnityEngine;
 
 public static class ToyHelper
 {
-    public static AdminToy Create<T>(Vector3 position, Quaternion rotation, Vector3 scale, [CanBeNull] Transform parent, params Player[] targets) where T : AdminToyBase
-    {
-        var hasTargets = targets.Length == 0;
-        var toy = AdminToy.Create<T>(position, rotation, scale, parent);
-        if (!hasTargets)
-        {
-            NetworkServer.Spawn(toy.gameObject);
-            return AdminToy.Get(toy);
-        }
-        
-        foreach (var target in targets)
-            NetworkServer.SendSpawnMessage(toy.netIdentity, target.ConnectionToClient);
-
-        return AdminToy.Get(toy);
-    }
-    
     extension<T>(T toy) where T : AdminToy
     {
         public void Spawn(params Player[] targets) => toy.Update(targets);

@@ -6,32 +6,33 @@
 // I <3 🦈s :3c
 
 using LabApi.Events;
+using LabApi.Events.Handlers;
 
 namespace XazeAPI.API.Events.Handler;
 
 public static class XazeEvents 
 {
-    public static event LabEventHandler<PlayerHearingFakePlayer> HearingFake;
+    public static readonly LabEvent<PlayerHearingFakePlayer> HearingFake = new();
     public static void OnPlayerHearingFake(PlayerHearingFakePlayer args)
     {
-        HearingFake.InvokeEvent(args);
+        HearingFake?.Invoke(args);
     }
     
-    public static event LabEventHandler<PreventHitmarkerEvent> PreventHitmarker;
+    public static readonly LabEvent<PreventHitmarkerEvent> PreventHitmarker = new();
     public static void OnServerPreventHitmarker(PreventHitmarkerEvent args)
     {
-        PreventHitmarker.InvokeEvent(args);
+        PreventHitmarker?.Invoke(args);
     }
     
-    public static event LabEventHandler<PlayerScaleChanging> ScaleChanging;
+    public static readonly LabEvent<PlayerScaleChanging> ScaleChanging = new();
     public static void OnPlayerScaleChanging(PlayerScaleChanging args)
     {
-        ScaleChanging.InvokeEvent(args);
+        ScaleChanging?.Invoke(args);
     }
     
-    public static event LabEventHandler<PlayerHurting> Hurting;
+    public static readonly LabEvent<PlayerHurting> Hurting = new();
     public static void OnHurting(PlayerHurting args)
     {
-        Hurting.InvokeEvent(args);
+        Hurting?.Invoke(args);
     }
 }
